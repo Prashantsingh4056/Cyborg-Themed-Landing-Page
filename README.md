@@ -1,3 +1,6 @@
+<img width="1919" height="905" alt="image" src="https://github.com/user-attachments/assets/1a86ee22-225e-423a-95aa-6a33ffc60aae" />
+
+
 # Neural Core - Cyborg Themed Landing Page
 
 A futuristic cyborg-themed landing page built using HTML, CSS, and JavaScript, featuring a modern cyberpunk-inspired UI, responsive design, and interactive elements.
