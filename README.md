@@ -4,11 +4,11 @@ A futuristic cyborg-themed landing page built using HTML, CSS, and JavaScript, f
 
 ## Live Demo
 
-🔗 Deploy Link: https://your-deploy-link.com
+🔗 Deploy Link: https://prismatic-rabanadas-eadc64.netlify.app/
 
 ## Demo Video
 
-🎥 Google Drive Link: https://drive.google.com/your-demo-video-link
+🎥 Google Drive Link: https://drive.google.com/file/d/19e47PyYhiwktAKeB-HpB8Mt6i33Gxexl/view?usp=sharing
 
 ## Technologies Used
 
