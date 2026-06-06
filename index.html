@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Neural Core — Somatic Upgrades</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --acid: #7fff00;
+    --acid-dim: #4db800;
+    --acid-glow: rgba(127,255,0,0.15);
+    --acid-glow2: rgba(127,255,0,0.35);
+    --bg: #030a00;
+    --bg2: #060f00;
+    --surface: rgba(10,20,5,0.85);
+    --text: #e8ffe0;
+    --muted: rgba(200,240,180,0.5);
+    --border: rgba(127,255,0,0.2);
+  }
+
+  html { 
+    scroll-behavior: smooth;
+    font-size: 100%;
+ }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Rajdhani', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* Custom cursor */
+  .cursor {
+    position: fixed;
+    width: 0.75rem; height: 0.75rem;
+    background: var(--acid);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9999;
+    transform: translate(-50%, -50%);
+    transition: transform 0.1s, width 0.2s, height 0.2s;
+    mix-blend-mode: screen;
+    box-shadow: 0 0 10px var(--acid), 0 0 30px var(--acid-glow2);
+  }
+  .cursor-ring {
+    position: fixed;
+    width: 2.25rem; height: 2.25rem;
+    border: 1px solid rgba(127,255,0,0.5);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9998;
+    transform: translate(-50%, -50%);
+    transition: transform 0.15s ease-out, width 0.3s, height 0.3s;
+  }
+
+  /* Scanlines overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 0.125rem,
+      rgba(0,0,0,0.08) 0.125rem,
+      rgba(0,0,0,0.08) 0.25rem
+    );
+    pointer-events: none;
+    z-index: 100;
+  }
+
+  /* Noise grain */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: -12.5rem;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    opacity: 0.4;
+    pointer-events: none;
+    z-index: 99;
+    animation: grainShift 0.5s steps(2) infinite;
+  }
+  @keyframes grainShift {
+    0%   { transform: translate(0,0); }
+    25%  { transform: translate(-0.3125rem, 0.1875rem); }
+    50%  { transform: translate(0.1875rem, -0.25rem); }
+    75%  { transform: translate(-0.125rem, 0.375rem); }
+    100% { transform: translate(0.25rem, -0.125rem); }
+  }
+
+  /* ────────────────── NAV ────────────────── */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 500;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.5rem 3rem;
+    background: linear-gradient(to bottom, rgba(3,10,0,0.95), transparent);
+    backdrop-filter: blur(0.25rem);
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    font-family: 'Orbitron', monospace;
+    font-weight: 900;
+    font-size: 0.8125rem;
+    letter-spacing: 0.15em;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .logo-icon {
+    width: 2rem; height: 2rem;
+    position: relative;
+  }
+  .logo-icon svg { width: 100%; height: 100%; }
+
+  .nav-links {
+    display: flex;
+    gap: 2.25rem;
+    list-style: none;
+  }
+  .nav-links a {
+    font-family: 'Rajdhani', sans-serif;
+    font-weight: 500;
+    font-size: 0.875rem;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    text-decoration: none;
+    text-transform: uppercase;
+    transition: color 0.2s;
+    position: relative;
+  }
+  .nav-links a::after {
+    content: '';
+    position: absolute;
+    bottom: -0.1875rem; left: 0;
+    width: 0; height: 0.0625rem;
+    background: var(--acid);
+    transition: width 0.3s;
+  }
+  .nav-links a:hover { color: var(--acid); }
+  .nav-links a:hover::after { width: 100%; }
+
+  .nav-cta {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--bg);
+    background: var(--acid);
+    border: none;
+    padding: 0.75rem 1.375rem;
+    cursor: none;
+    clip-path: polygon(0 0, calc(100% - 0.625rem) 0, 100% 0.625rem, 100% 100%, 0.625rem 100%, 0 calc(100% - 0.625rem));
+    transition: box-shadow 0.3s, background 0.2s;
+    text-decoration: none;
+    display: inline-block;
+  }
+  .nav-cta:hover {
+    box-shadow: 0 0 25px var(--acid-glow2), 0 0 60px var(--acid-glow);
+    background: #9fff33;
+  }
+
+  /* ────────────────── HERO ────────────────── */
+  .hero {
+    position: relative;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+  }
+
+  /* Radial bg glow */
+  .hero-bg {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 60% 80% at 70% 50%, rgba(50,130,0,0.25) 0%, transparent 70%),
+      radial-gradient(ellipse 40% 60% at 75% 40%, rgba(127,255,0,0.1) 0%, transparent 60%),
+      radial-gradient(ellipse 80% 50% at 50% 100%, rgba(20,60,0,0.4) 0%, transparent 60%),
+      var(--bg);
+  }
+
+  /* Neural network SVG background */
+  .neural-bg {
+    position: absolute;
+    inset: 0;
+    opacity: 0.12;
+    pointer-events: none;
+  }
+
+  /* Hero content */
+  .hero-content {
+    position: relative;
+    z-index: 10;
+    padding: 0 3rem;
+    max-width: 38.75rem;
+    animation: heroFadeIn 1.2s ease-out both;
+  }
+  @keyframes heroFadeIn {
+    from { opacity: 0; transform: translateY(1.875rem); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .hero-eyebrow {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.625rem;
+    font-weight: 400;
+    letter-spacing: 0.3em;
+    color: var(--acid);
+    text-transform: uppercase;
+    margin-bottom: 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+  }
+  .hero-eyebrow::before {
+    content: '';
+    display: block;
+    width: 2.5rem; height: 0.0625rem;
+    background: var(--acid);
+  }
+
+  .hero-title {
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(2.25rem, 5vw, 4rem);
+    font-weight: 900;
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+    color: #fff;
+    margin-bottom: 1.25rem;
+    text-shadow: 0 0 60px rgba(127,255,0,0.1);
+  }
+  .hero-title span {
+    color: var(--acid);
+    text-shadow: 0 0 30px var(--acid-glow2);
+  }
+
+  .hero-sub {
+    font-size: 1.0625rem;
+    font-weight: 400;
+    line-height: 1.6;
+    color: var(--muted);
+    margin-bottom: 2.5rem;
+    max-width: 27.5rem;
+  }
+
+  .hero-actions {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+  }
+
+  .btn-primary {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--bg);
+    background: var(--acid);
+    border: none;
+    padding: 1rem 2rem;
+    cursor: none;
+    clip-path: polygon(0 0, calc(100% - 0.75rem) 0, 100% 0.75rem, 100% 100%, 0.75rem 100%, 0 calc(100% - 0.75rem));
+    transition: box-shadow 0.3s, transform 0.2s;
+    text-decoration: none;
+    animation: heroFadeIn 1.4s ease-out both;
+  }
+  .btn-primary:hover {
+    box-shadow: 0 0 30px var(--acid-glow2), 0 0 80px var(--acid-glow);
+    transform: translateY(-0.125rem);
+  }
+
+  .btn-ghost {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.6875rem;
+    font-weight: 400;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--acid);
+    background: transparent;
+    border: 1px solid var(--border);
+    padding: 0.9375rem 1.75rem;
+    cursor: none;
+    transition: border-color 0.3s, color 0.3s;
+    text-decoration: none;
+    animation: heroFadeIn 1.6s ease-out both;
+  }
+  .btn-ghost:hover {
+    box-shadow: inset 0 0 20px var(--acid-glow), 0 0 20px var(--acid-glow);
+  }
+
+  /* Robot image */
+  .hero-visual {
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: 55%;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .hero-visual-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: left center;
+    mask-image: linear-gradient(to right, transparent 0%, black 25%, black 100%);
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, black 25%, black 100%);
+    animation: imgReveal 1.5s ease-out both;
+    filter: saturate(1) brightness(0.9);
+  }
+  @keyframes imgReveal {
+    from { opacity: 0; transform: translateX(2.5rem); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+
+  /* Edge glow on image */
+  .hero-visual::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to right, var(--bg) 0%, transparent 30%);
+    pointer-events: none;
+  }
+
+  /* ────────────────── TERMINAL LOG ────────────────── */
+  .terminal-log {
+    position: absolute;
+    bottom: 3.75rem;
+    left: 3rem;
+    font-family: 'Orbitron', monospace;
+    font-size: 0.6875rem;
+    font-weight: 400;
+    letter-spacing: 0.08em;
+    color: var(--acid-dim);
+    line-height: 1.8;
+    z-index: 20;
+    animation: heroFadeIn 2s ease-out both;
+  }
+  .log-line {
+    display: block;
+    opacity: 0;
+    animation: logIn 0.3s ease-out forwards;
+  }
+  .log-line:nth-child(1) { animation-delay: 1.5s; }
+  .log-line:nth-child(2) { animation-delay: 2.1s; }
+  .log-line:nth-child(3) { animation-delay: 2.7s; }
+  @keyframes logIn {
+    from { opacity: 0; transform: translateX(-0.625rem); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+  .log-bracket { color: rgba(127,255,0,0.4); }
+  .log-ok { color: var(--acid); }
+
+  /* Blinking cursor */
+  .blink {
+    display: inline-block;
+    width: 0.5rem; height: 0.75rem;
+    background: var(--acid);
+    vertical-align: middle;
+    animation: blink 1s step-end infinite;
+    margin-left: 0.25rem;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* ────────────────── STATS BAR ────────────────── */
+  .stats-bar {
+    position: relative;
+    z-index: 10;
+    background: rgba(5,15,2,0.9);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    padding: 1.75rem 3rem;
+    display: flex;
+    gap: 0;
+    backdrop-filter: blur(0.625rem);
+    overflow: hidden;
+  }
+  .stats-bar::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(127,255,0,0.03), transparent);
+    animation: scanLine 4s linear infinite;
+  }
+  @keyframes scanLine {
+    from { transform: translateX(-100%); }
+    to   { transform: translateX(100%); }
+  }
+
+  .stat {
+    flex: 1;
+    text-align: center;
+    padding: 0 1.5rem;
+    border-right: 1px solid var(--border);
+  }
+  .stat:last-child { border-right: none; }
+  .stat-value {
+    font-family: 'Orbitron', monospace;
+    font-size: 2rem;
+    font-weight: 900;
+    color: var(--acid);
+    display: block;
+    text-shadow: 0 0 20px var(--acid-glow2);
+    line-height: 1.1;
+  }
+  .stat-label {
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-top: 0.25rem;
+    display: block;
+  }
+
+  /* ────────────────── FEATURES ────────────────── */
+  .features {
+    padding: 6.25rem 3rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .features::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 50%;
+    transform: translateX(-50%);
+    width: 0.0625rem; height: 100%;
+    background: linear-gradient(to bottom, transparent, var(--border), transparent);
+  }
+
+  .section-header {
+    text-align: center;
+    margin-bottom: 4.375rem;
+  }
+  .section-tag {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.625rem;
+    font-weight: 400;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--acid);
+    margin-bottom: 0.75rem;
+    display: block;
+  }
+  .section-title {
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(1.5rem, 3vw, 2.5rem);
+    font-weight: 900;
+    color: #fff;
+    line-height: 1.2;
+  }
+
+  .features-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.125rem;
+    max-width: 75rem;
+    margin: 0 auto;
+  }
+
+  .feature-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 2.5rem 2rem;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.3s, background 0.3s;
+    cursor: none;
+  }
+  .feature-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 0.125rem;
+    background: linear-gradient(90deg, transparent, var(--acid), transparent);
+    transform: scaleX(0);
+    transition: transform 0.4s;
+  }
+  .feature-card:hover { border-color: rgba(127,255,0,0.4); background: rgba(10,25,5,0.95); }
+  .feature-card:hover::before { transform: scaleX(1); }
+
+  .feature-icon {
+    width: 3rem; height: 3rem;
+    background: var(--acid-glow);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 1.5rem;
+    clip-path: polygon(0 0, calc(100% - 0.5rem) 0, 100% 0.5rem, 100% 100%, 0.5rem 100%, 0 calc(100% - 0.5rem));
+  }
+  .feature-icon svg { width: 1.375rem; height: 1.375rem; color: var(--acid); }
+
+  .feature-num {
+    position: absolute;
+    top: 1.25rem; right: 1.5rem;
+    font-family: 'Orbitron', monospace;
+    font-size: 3rem;
+    font-weight: 900;
+    color: rgba(127,255,0,0.05);
+    line-height: 1;
+    user-select: none;
+  }
+
+  .feature-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #fff;
+    margin-bottom: 0.75rem;
+  }
+  .feature-desc {
+    font-size: 0.9375rem;
+    font-weight: 400;
+    line-height: 1.7;
+    color: var(--muted);
+  }
+
+  /* ────────────────── PROTOCOL ────────────────── */
+  .protocol {
+    padding: 6.25rem 3rem;
+    background: var(--bg2);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    position: relative;
+    overflow: hidden;
+  }
+  .protocol-inner {
+    max-width: 75rem;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5rem;
+    align-items: center;
+  }
+
+  .protocol-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+  .protocol-step {
+    display: flex;
+    gap: 1.25rem;
+    padding: 1.5rem 0;
+    border-bottom: 1px solid var(--border);
+    cursor: none;
+    position: relative;
+    transition: padding-left 0.3s;
+  }
+  .protocol-step:hover { padding-left: 0.75rem; }
+  .protocol-step:last-child { border-bottom: none; }
+  .step-num {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    color: var(--acid);
+    letter-spacing: 0.1em;
+    min-width: 2rem;
+    padding-top: 0.1875rem;
+  }
+  .step-content {}
+  .step-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #fff;
+    margin-bottom: 0.375rem;
+  }
+  .step-desc {
+    font-size: 0.875rem;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  .protocol-visual {
+    position: relative;
+    height: 25rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Hex grid animation */
+  .hex-container {
+    position: relative;
+    width: 18.75rem;
+    height: 18.75rem;
+  }
+  .hex-ring {
+    position: absolute;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    animation: rotateCW 12s linear infinite;
+  }
+  .hex-ring:nth-child(2) {
+    animation: rotateCCW 18s linear infinite;
+  }
+  .hex-ring:nth-child(3) {
+    animation: rotateCW 25s linear infinite;
+  }
+  @keyframes rotateCW  { to { transform: translate(-50%,-50%) rotate(360deg); } }
+  @keyframes rotateCCW { to { transform: translate(-50%,-50%) rotate(-360deg); } }
+
+  .hex-dot {
+    position: absolute;
+    width: 0.375rem; height: 0.375rem;
+    background: var(--acid);
+    box-shadow: 0 0 8px var(--acid);
+  }
+
+  .hex-core {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%,-50%);
+    width: 5rem; height: 5rem;
+    background: radial-gradient(circle, rgba(127,255,0,0.3) 0%, transparent 70%);
+    border: 1px solid var(--acid);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Orbitron', monospace;
+    font-size: 0.5625rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: var(--acid);
+    text-align: center;
+    box-shadow: 0 0 30px var(--acid-glow2), inset 0 0 20px var(--acid-glow);
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 30px var(--acid-glow2), inset 0 0 20px var(--acid-glow); }
+    50%       { box-shadow: 0 0 60px rgba(127,255,0,0.5), inset 0 0 40px rgba(127,255,0,0.2); }
+  }
+
+  /* ────────────────── CTA ────────────────── */
+  .cta-section {
+    padding: 7.5rem 3rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .cta-section::before {
+    content: '';
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 37.5rem; height: 37.5rem;
+    background: radial-gradient(circle, rgba(127,255,0,0.07) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .cta-title {
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(1.75rem, 4vw, 3.25rem);
+    font-weight: 900;
+    color: #fff;
+    line-height: 1.15;
+    margin-bottom: 1.25rem;
+  }
+  .cta-title span { color: var(--acid); }
+  .cta-sub {
+    font-size: 1.0625rem;
+    color: var(--muted);
+    margin-bottom: 3rem;
+    max-width: 31.25rem;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .cta-input-row {
+    display: flex;
+    gap: 0;
+    max-width: 28.75rem;
+    margin: 0 auto 3.75rem;
+  }
+  .cta-input {
+    flex: 1;
+    background: rgba(10,20,5,0.9);
+    border: 1px solid var(--border);
+    border-right: none;
+    padding: 1rem 1.25rem;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 0.9375rem;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.3s;
+  }
+  .cta-input::placeholder { color: rgba(200,240,180,0.25); }
+  .cta-input:focus { border-color: var(--acid); }
+  .cta-btn {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    background: var(--acid);
+    color: var(--bg);
+    border: none;
+    padding: 1rem 1.75rem;
+    cursor: none;
+    transition: box-shadow 0.3s;
+    white-space: nowrap;
+  }
+  .cta-btn:hover {
+    box-shadow: 0 0 25px var(--acid-glow2);
+  }
+
+  /* ────────────────── FOOTER ────────────────── */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 2rem 3rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--bg2);
+  }
+  .footer-logo {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    color: var(--acid);
+  }
+  .footer-copy {
+    font-size: 0.75rem;
+    color: rgba(200,240,180,0.25);
+    letter-spacing: 0.08em;
+  }
+  .footer-links {
+    display: flex;
+    gap: 1.5rem;
+    list-style: none;
+  }
+  .footer-links a {
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: rgba(200,240,180,0.3);
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+  .footer-links a:hover { color: var(--acid); }
+
+  /* Progress bars */
+  .progress-bar {
+    height: 0.1875rem;
+    background: rgba(127,255,0,0.1);
+    position: relative;
+    overflow: hidden;
+    margin-top: 0.5rem;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--acid-dim), var(--acid));
+    box-shadow: 0 0 8px var(--acid);
+    animation: fillBar 2s 3s ease-out both;
+  }
+  @keyframes fillBar {
+    from { width: 0%; }
+  }
+
+
+  /* Responsiveness */
+
+  @media (width < 1000px) {
+    html{
+        font-size: 90%;
+    }
+  }
+
+  @media (width < 900px) {
+    html{
+        font-size: 80%;
+    }
+  }
+
+
+  @media (width < 770px) {
+    nav{
+        display: flex;
+        flex-direction: column;
+        gap: 2rem;
+    }
+    
+    .stats-bar{
+        display: flex;
+        flex-direction: column;
+        gap: 2rem;
+    }
+
+    .features-grid{
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 20px;
+    }
+
+    .protocol-inner{
+        display: grid;
+        grid-template-columns: 1fr;
+    }
+  }
+
+</style>
+</head>
+<body>
+
+<!-- Custom cursor -->
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<!-- NAV -->
+<nav>
+  <a href="#" class="logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M8 4 L16 4 L16 12 L8 12 Z" stroke="#7fff00" stroke-width="1.5" fill="none"/>
+        <path d="M16 4 L24 4 L24 12 L16 12 Z" stroke="#7fff00" stroke-width="1.5" fill="rgba(127,255,0,0.1)"/>
+        <path d="M8 20 L16 20 L16 28 L8 28 Z" stroke="#7fff00" stroke-width="1.5" fill="rgba(127,255,0,0.1)"/>
+        <path d="M16 20 L24 20 L24 28 L16 28 Z" stroke="#7fff00" stroke-width="1.5" fill="none"/>
+        <line x1="12" y1="12" x2="12" y2="20" stroke="#7fff00" stroke-width="1.5"/>
+        <line x1="20" y1="12" x2="20" y2="20" stroke="#7fff00" stroke-width="1.5"/>
+        <circle cx="12" cy="16" r="2" fill="#7fff00"/>
+        <circle cx="20" cy="16" r="2" fill="#7fff00" opacity="0.4"/>
+      </svg>
+    </div>
+    <div>NEURAL<br>CORE</div>
+  </a>
+
+  <ul class="nav-links">
+    <li><a href="#">Home</a></li>
+    <li><a href="#">Upgrades</a></li>
+    <li><a href="#">Hive Core</a></li>
+    <li><a href="#">Protocol</a></li>
+    <li><a href="#">Terminal</a></li>
+  </ul>
+
+  <a href="#" class="nav-cta">Launch Sync Protocol</a>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <!-- <div class="hero-bg"></div> -->
+
+
+  <!-- Neural SVG BG -->
+  <!-- <svg class="neural-bg" viewBox="0 0 1200 700" xmlns="http://www.w3.org/2000/svg">
+    <g stroke="#7fff00" stroke-width="0.5" fill="none" opacity="0.6">
+      <circle cx="200" cy="150" r="4" fill="#7fff00" opacity="0.4"/>
+      <circle cx="350" cy="280" r="3" fill="#7fff00" opacity="0.3"/>
+      <circle cx="180" cy="350" r="5" fill="#7fff00" opacity="0.4"/>
+      <circle cx="420" cy="180" r="3" fill="#7fff00" opacity="0.2"/>
+      <circle cx="500" cy="400" r="4" fill="#7fff00" opacity="0.3"/>
+      <circle cx="280" cy="480" r="3" fill="#7fff00" opacity="0.2"/>
+      <line x1="200" y1="150" x2="350" y2="280"/>
+      <line x1="200" y1="150" x2="420" y2="180"/>
+      <line x1="350" y1="280" x2="180" y2="350"/>
+      <line x1="350" y1="280" x2="500" y2="400"/>
+      <line x1="180" y1="350" x2="280" y2="480"/>
+      <line x1="420" y1="180" x2="350" y2="280"/>
+      <line x1="500" y1="400" x2="280" y2="480"/>
+    </g> -->
+
+    <!-- brain outline suggestion -->
+    <!-- <path d="M 500 80 Q 600 40 700 80 Q 800 60 850 140 Q 900 200 870 280 Q 900 360 840 420 Q 780 480 700 460 Q 650 500 580 470 Q 520 500 460 460 Q 380 480 330 420 Q 270 360 300 280 Q 270 200 320 140 Q 370 60 500 80Z"
+          stroke="rgba(127,255,0,0.08)" stroke-width="1" fill="none"/>
+  </svg> -->    
+
+
+
+  <div class="hero-content">
+    <div class="hero-eyebrow">Neural Core Systems</div>
+    <h1 class="hero-title">
+      Somatic Upgrades<br>For Human <span>Optimization</span>
+    </h1>
+    <p class="hero-sub">Unlock your potential through direct brain-to-machine interface and bio-integrated prosthetic limbs.</p>
+    <div class="hero-actions">
+      <a href="#" class="btn-primary">Initialize Protocol</a>
+      <a href="#" class="btn-ghost">View Upgrades</a>
+    </div>
+  </div>
+
+  <!-- Robot Image -->
+  <div class="hero-visual">
+    <img class="hero-visual-img"
+         src="robot.png"
+         alt="Neural Core AI">
+  </div>
+
+  <!-- Terminal Log -->
+  <div class="terminal-log">
+    <span class="log-line"><span class="log-bracket">[</span>SYNCING INTEL<span class="log-bracket">...</span><span class="log-ok">OK</span><span class="log-bracket">]</span></span>
+    <span class="log-line"><span class="log-bracket">[</span>BIO-FIRMWARE UPDATE 7.2 INSTALLED<span class="log-bracket">]</span></span>
+    <span class="log-line"><span class="log-bracket">[</span>CORE ADAPTATION LEVEL: <span class="log-ok">94%</span><span class="log-bracket">]</span><span class="blink"></span></span>
+  </div>
+</section>
+
+<!-- STATS BAR -->
+<div class="stats-bar">
+  <div class="stat">
+    <span class="stat-value">12,400+</span>
+    <span class="stat-label">Subjects Upgraded</span>
+  </div>
+  <div class="stat">
+    <span class="stat-value">99.7%</span>
+    <span class="stat-label">Sync Accuracy</span>
+  </div>
+  <div class="stat">
+    <span class="stat-value">340ms</span>
+    <span class="stat-label">Neural Latency</span>
+  </div>
+  <div class="stat">
+    <span class="stat-value">v7.2</span>
+    <span class="stat-label">Firmware Version</span>
+  </div>
+</div>
+
+<!-- FEATURES -->
+<section class="features">
+  <div class="section-header">
+    <span class="section-tag">Core Systems</span>
+    <h2 class="section-title">Augmentation Modules</h2>
+  </div>
+  <div class="features-grid">
+    <div class="feature-card">
+      <span class="feature-num">01</span>
+      <div class="feature-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/></svg>
+      </div>
+      <div class="feature-title">Neural Interface</div>
+      <p class="feature-desc">Direct cortical mesh implant enabling 1:1 signal fidelity between biological neurons and synthetic processing cores.</p>
+      <div class="progress-bar"><div class="progress-fill" style="width:92%"></div></div>
+    </div>
+    <div class="feature-card">
+      <span class="feature-num">02</span>
+      <div class="feature-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2V9M9 21H5a2 2 0 01-2-2V9m0 0h18"/></svg>
+      </div>
+      <div class="feature-title">Bio-Integration</div>
+      <p class="feature-desc">Carbon-fiber prosthetics bonded at the molecular level. Zero rejection rate with our proprietary immunosuppression nanobots.</p>
+      <div class="progress-bar"><div class="progress-fill" style="width:87%"></div></div>
+    </div>
+    <div class="feature-card">
+      <span class="feature-num">03</span>
+      <div class="feature-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>
+      </div>
+      <div class="feature-title">Hive Sync</div>
+      <p class="feature-desc">Connect to the Neural Core Hive network. Share processing load across 12,400+ nodes for enhanced cognitive performance.</p>
+      <div class="progress-bar"><div class="progress-fill" style="width:78%"></div></div>
+    </div>
+    <div class="feature-card">
+      <span class="feature-num">04</span>
+      <div class="feature-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+      </div>
+      <div class="feature-title">Reflex Amplifier</div>
+      <p class="feature-desc">Overclock motor cortex pathways to achieve reaction times below 80ms — 4x the baseline human average.</p>
+      <div class="progress-bar"><div class="progress-fill" style="width:95%"></div></div>
+    </div>
+    <div class="feature-card">
+      <span class="feature-num">05</span>
+      <div class="feature-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"/><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"/></svg>
+      </div>
+      <div class="feature-title">Memory Expansion</div>
+      <p class="feature-desc">Hippocampal augmentation modules with 2TB of encrypted cold storage. Total recall at microsecond retrieval speeds.</p>
+      <div class="progress-bar"><div class="progress-fill" style="width:81%"></div></div>
+    </div>
+    <div class="feature-card">
+      <span class="feature-num">06</span>
+      <div class="feature-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      </div>
+      <div class="feature-title">Threat Detection</div>
+      <p class="feature-desc">360° environmental awareness via integrated sensor arrays. Passive threat scoring with autonomous counter-response protocols.</p>
+      <div class="progress-bar"><div class="progress-fill" style="width:88%"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- PROTOCOL STEPS -->
+<section class="protocol">
+  <div class="protocol-inner">
+    <div>
+      <span class="section-tag">Upgrade Process</span>
+      <h2 class="section-title" style="margin-bottom:3rem">The Sync Protocol</h2>
+      <div class="protocol-steps">
+        <div class="protocol-step">
+          <span class="step-num">01</span>
+          <div class="step-content">
+            <div class="step-title">Neural Mapping</div>
+            <p class="step-desc">Full cortical scan generates a 3D map of your unique neural pathways, identifying optimal integration points.</p>
+          </div>
+        </div>
+        <div class="protocol-step">
+          <span class="step-num">02</span>
+          <div class="step-content">
+            <div class="step-title">Firmware Install</div>
+            <p class="step-desc">Nano-injection delivers bio-compatible firmware seeds. Integration completes over 72 hours.</p>
+          </div>
+        </div>
+        <div class="protocol-step">
+          <span class="step-num">03</span>
+          <div class="step-content">
+            <div class="step-title">Calibration</div>
+            <p class="step-desc">Real-time signal tuning aligns synthetic responses with biological baseline. Continuous adaptation over 30 days.</p>
+          </div>
+        </div>
+        <div class="protocol-step">
+          <span class="step-num">04</span>
+          <div class="step-content">
+            <div class="step-title">Hive Activation</div>
+            <p class="step-desc">Upon 94%+ adaptation, your node activates within the Neural Core Hive, unlocking collective intelligence access.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="protocol-visual">
+      <div class="hex-container">
+        <!-- Ring 1 -->
+        <div class="hex-ring" style="width:7.5rem;height:7.5rem;">
+          <div class="hex-dot" style="top:-0.1875rem;left:calc(50% - 0.1875rem)"></div>
+        </div>
+        <!-- Ring 2 -->
+        <div class="hex-ring" style="width:12.5rem;height:12.5rem;">
+          <div class="hex-dot" style="top:-0.1875rem;left:calc(50% - 0.1875rem)"></div>
+          <div class="hex-dot" style="bottom:-0.1875rem;left:calc(50% - 0.1875rem);opacity:0.5"></div>
+        </div>
+        <!-- Ring 3 -->
+        <div class="hex-ring" style="width:17.5rem;height:17.5rem;border-color:rgba(127,255,0,0.08);">
+          <div class="hex-dot" style="top:-0.1875rem;left:calc(50% - 0.1875rem);opacity:0.3"></div>
+        </div>
+
+        <div class="hex-core">CORE<br>ACTIVE</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section">
+  <span class="section-tag">Join The Network</span>
+  <h2 class="cta-title">Ready to <span>Transcend</span><br>Biological Limits?</h2>
+  <p class="cta-sub">Register your neural ID and receive priority access to the next Sync Protocol launch event.</p>
+  <div class="cta-input-row">
+    <input type="email" class="cta-input" placeholder="neural_id@cortex.io">
+    <button class="cta-btn">Initialize</button>
+  </div>
+  <p style="font-size:0.75rem;letter-spacing:0.1em;color:rgba(200,240,180,0.2);text-transform:uppercase;">
+    Encrypted · Zero-Knowledge · Irreversible
+  </p>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">NEURAL CORE</div>
+  <p class="footer-copy">© 2157 Neural Core Systems. All enhancements are irreversible.</p>
+  <ul class="footer-links">
+    <li><a href="#">Privacy</a></li>
+    <li><a href="#">Ethics</a></li>
+    <li><a href="#">Waiver</a></li>
+  </ul>
+</footer>
+
+<script>
+  // Custom cursor
+  const cursor = document.getElementById('cursor');
+  const ring = document.getElementById('cursorRing');
+  let mx = 0, my = 0, rx = 0, ry = 0;
+
+  document.addEventListener('mousemove', e => {
+    mx = e.clientX; my = e.clientY;
+    cursor.style.left = mx + 'px';
+    cursor.style.top  = my + 'px';
+  });
+
+  function animRing() {
+    rx += (mx - rx) * 0.15;
+    ry += (my - ry) * 0.15;
+    ring.style.left = rx + 'px';
+    ring.style.top  = ry + 'px';
+    requestAnimationFrame(animRing);
+  }
+  animRing();
+
+  // Hover states
+  document.querySelectorAll('a, button, .feature-card, .protocol-step').forEach(el => {
+    el.addEventListener('mouseenter', () => {
+      cursor.style.width = '1.25rem';
+      cursor.style.height = '1.25rem';
+      ring.style.width = '3.75rem';
+      ring.style.height = '3.75rem';
+    });
+    el.addEventListener('mouseleave', () => {
+      cursor.style.width = '0.75rem';
+      cursor.style.height = '0.75rem';
+      ring.style.width = '2.25rem';
+      ring.style.height = '2.25rem';
+    });
+  });
+
+  // Glitch effect on title
+  const title = document.querySelector('.hero-title');
+  setInterval(() => {
+    if (Math.random() > 0.92) {
+      title.style.textShadow = '0.125rem 0 #7fff00, -0.125rem 0 rgba(255,0,100,0.5), 0 0 1.875rem rgba(127,255,0,0.2)';
+      setTimeout(() => {
+        title.style.textShadow = '0 0 3.75rem rgba(127,255,0,0.1)';
+      }, 80);
+    }
+  }, 500);
+</script>
+</body>
+</html>
